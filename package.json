@@ -1,0 +1,15 @@
+{
+  "name": "drive-copier",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Web prototype for copying files and folders between two Google Drive accounts",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=20" },
+  "dependencies": {
+    "dotenv": "^16.4.5",
+    "express": "^4.21.2",
+    "express-session": "^1.18.1",
+    "googleapis": "^144.0.0"
+  }
+}

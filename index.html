@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Drive Copier</title>
+<style>
+:root{font-family:Arial,sans-serif;color:#202534;background:#f5f7fb}body{margin:0}.wrap{max-width:900px;margin:40px auto;padding:20px}
+header{margin-bottom:24px}h1{margin:0 0 8px;color:#2457c5}.muted{color:#667085}.panel{background:white;border:1px solid #e2e7f0;border-radius:14px;padding:20px;margin:14px 0}
+button{border:0;border-radius:9px;padding:11px 16px;background:#2457c5;color:white;cursor:pointer;font-weight:600}button:disabled{opacity:.5;cursor:not-allowed}
+.secondary{background:#edf2ff;color:#2457c5}.accounts{display:flex;gap:12px;flex-wrap:wrap}.account{flex:1;min-width:240px}
+#files{margin-top:12px}.file{display:flex;gap:10px;padding:10px;border-bottom:1px solid #edf0f5;align-items:center}.file span{flex:1}.status{margin-top:12px;white-space:pre-wrap}
+</style></head>
+<body><main class="wrap">
+<header><h1>Drive Copier</h1><div class="muted">Copiá archivos y carpetas entre dos cuentas de Google Drive. Los originales no se modifican.</div></header>
+<section class="panel"><h2>1. Conectá las dos cuentas</h2><div class="accounts">
+<div class="account"><b>Cuenta de origen</b><p id="sourceState" class="muted">No conectada</p><button onclick="location.href='/auth/source'">Conectar origen</button></div>
+<div class="account"><b>Cuenta de destino</b><p id="destState" class="muted">No conectada</p><button onclick="location.href='/auth/destination'">Conectar destino</button></div>
+</div></section>
+<section class="panel"><h2>2. Elegí qué copiar</h2><p class="muted">Se muestran los elementos de la carpeta principal del Drive de origen. Al elegir una carpeta, se copia su contenido y subcarpetas.</p>
+<button class="secondary" onclick="loadFiles()">Actualizar archivos</button><div id="files"></div>
+</section>
+<section class="panel"><h2>3. Iniciar copia</h2><button id="copyButton" onclick="copySelected()">Copiar elementos seleccionados</button><div id="status" class="status muted"></div></section>
+<p class="muted">Prototipo inicial: no copia permisos, comentarios ni historial. Los accesos directos y algunos formatos especiales se omiten. La detección de duplicados usa nombre y tipo de archivo.</p>
+</main>
+<script>
+let files=[];
+async function refreshStatus(){const r=await fetch('/api/status');const s=await r.json();document.getElementById('sourceState').textContent=s.source?'Conectada':'No conectada';document.getElementById('destState').textContent=s.destination?'Conectada':'No conectada';}
+async function loadFiles(){const box=document.getElementById('files');box.textContent='Cargando...';try{const r=await fetch('/api/files');if(!r.ok)throw new Error((await r.json()).error);files=await r.json();box.innerHTML='';if(!files.length){box.textContent='No se encontraron archivos en la carpeta principal.';return;}for(const f of files){const row=document.createElement('label');row.className='file';const cb=document.createElement('input');cb.type='checkbox';cb.value=f.id;const name=document.createElement('span');name.textContent=(f.mimeType==='application/vnd.google-apps.folder'?'📁 ':'📄 ')+f.name;row.append(cb,name);box.append(row);}}catch(e){box.textContent=e.message;}}
+async function copySelected(){const ids=[...document.querySelectorAll('#files input:checked')].map(x=>x.value);const status=document.getElementById('status');if(!ids.length){status.textContent='Seleccioná al menos un elemento.';return;}document.getElementById('copyButton').disabled=true;status.textContent='Copiando... No cierres esta ventana.';try{const r=await fetch('/api/copy',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ids})});const d=await r.json();if(!r.ok)throw new Error(d.error);status.textContent=`Copia terminada.\nArchivos: ${d.files}\nCarpetas creadas: ${d.folders}\nElementos ya existentes: ${d.duplicates}\nElementos omitidos: ${d.skipped}`;}catch(e){status.textContent=e.message;}finally{document.getElementById('copyButton').disabled=false;}}
+refreshStatus();
+</script></body></html>
